@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransPath 多模态病理图像分析 | 项目文档</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #2c3e50;
+    line-height: 1.7;
+  }
+
+  /* 顶部导航 */
+  .navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #e8ecf1;
+    z-index: 100;
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .navbar .logo {
+    font-size: 20px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .navbar nav a {
+    margin-left: 28px;
+    text-decoration: none;
+    color: #5a6c7d;
+    font-size: 14px;
+    transition: color 0.2s;
+  }
+  .navbar nav a:hover { color: #667eea; }
+
+  /* Hero Section */
+  .hero {
+    margin-top: 64px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 80px 40px 100px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+    animation: pulse 8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  .hero h1 {
+    font-size: 42px;
+    font-weight: 800;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .hero .subtitle {
+    font-size: 18px;
+    opacity: 0.9;
+    max-width: 700px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  .hero .badges {
+    margin-top: 28px;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  /* 主容器 */
+  .container {
+    max-width: 1200px;
+    margin: -40px auto 0;
+    padding: 0 40px 80px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* 卡片通用样式 */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+  }
+
+  .card h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card h2 .icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  /* 背景色 */
+  .bg-purple { background: linear-gradient(135deg, #667eea20, #764ba220); }
+  .bg-blue { background: linear-gradient(135deg, #4facfe20, #00f2fe20); }
+  .bg-green { background: linear-gradient(135deg, #43e97b20, #38f9d720); }
+  .bg-orange { background: linear-gradient(135deg, #fa709a20, #fee14020); }
+  .bg-red { background: linear-gradient(135deg, #f093fb20, #f5576c20); }
+  .bg-indigo { background: linear-gradient(135deg, #a18cd120, #fbc2eb20); }
+
+  /* Pipeline 流程图 */
+  .pipeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin-top: 16px;
+    align-items: stretch;
+  }
+  .pipeline-step {
+    flex: 1;
+    min-width: 140px;
+    background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+    border-radius: 12px;
+    padding: 18px 14px;
+    text-align: center;
+    position: relative;
+  }
+  .pipeline-step .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .pipeline-step .step-title {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: #2c3e50;
+  }
+  .pipeline-step .step-desc {
+    font-size: 12px;
+    color: #7f8c8d;
+  }
+  .pipeline-arrow {
+    display: flex;
+    align-items: center;
+    color: #667eea;
+    font-size: 24px;
+    padding: 0 4px;
+  }
+
+  /* 特性网格 */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .feature-item {
+    background: #f8f9ff;
+    border-radius: 12px;
+    padding: 20px;
+    border-left: 4px solid #667eea;
+  }
+  .feature-item h4 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #2c3e50;
+  }
+  .feature-item p {
+    font-size: 13px;
+    color: #5a6c7d;
+    line-height: 1.6;
+  }
+
+  /* 目录结构 */
+  .tree {
+    font-family: "Consolas", "Monaco", monospace;
+    font-size: 14px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 12px;
+    padding: 24px;
+    overflow-x: auto;
+    line-height: 1.9;
+  }
+  .tree .folder { color: #89b4fa; }
+  .tree .file { color: #a6e3a1; }
+  .tree .comment { color: #6c7086; font-style: italic; }
+
+  /* 代码块 */
+  pre code {
+    font-family: "Consolas", "Monaco", monospace;
+  }
+  pre {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 12px;
+  }
+
+  /* 表格 */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  th {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #eef0f5;
+    font-size: 14px;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) { background: #f8f9ff; }
+  tr:hover { background: #f0f2ff; }
+
+  /* 警告/提示框 */
+  .warning {
+    background: #fff7ed;
+    border-left: 4px solid #f59e0b;
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin-top: 16px;
+  }
+  .warning strong { color: #d97706; }
+  .info {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin-top: 16px;
+  }
+  .info strong { color: #2563eb; }
+
+  /* 局限列表 */
+  .limitation-list {
+    list-style: none;
+    margin-top: 12px;
+  }
+  .limitation-list li {
+    padding: 12px 16px 12px 40px;
+    position: relative;
+    background: #fef2f2;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .limitation-list li::before {
+    content: '⚠';
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    font-size: 16px;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 40px;
+    color: #94a3b8;
+    font-size: 13px;
+  }
+  .footer a {
+    color: #667eea;
+    text-decoration: none;
+  }
+
+  /* 响应式 */
+  @media (max-width: 768px) {
+    .hero h1 { font-size: 28px; }
+    .hero .subtitle { font-size: 15px; }
+    .container { padding: 0 20px 60px; }
+    .card { padding: 20px; }
+    .navbar { padding: 0 20px; }
+    .navbar nav { display: none; }
+    .pipeline-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 导航栏 -->
+<div class="navbar">
+  <div class="logo">🔬 TransPath 多模态分析</div>
+  <nav>
+    <a href="#background">项目背景</a>
+    <a href="#pipeline">技术流程</a>
+    <a href="#structure">目录结构</a>
+    <a href="#features">核心技术</a>
+    <a href="#limitations">已知局限</a>
+    <a href="#quickstart">快速开始</a>
+  </nav>
+</div>
+
+<!-- Hero -->
+<section class="hero">
+  <h1>病理图像 × 基因表达</h1>
+  <p class="subtitle">
+    基于 cTransPath 的多模态融合分析框架，探索 H&E 病理图像特征与 Wnt 信号通路基因表达的可解释关联
+  </p>
+  <div class="badges">
+    <span class="badge">📊 极小样本 n=16</span>
+    <span class="badge">🧬 11个基因</span>
+    <span class="badge">🖼️ cTransPath 768维</span>
+    <span class="badge">📈 13+模型对比</span>
+    <span class="badge">💎 SHAP可解释性</span>
+  </div>
+</section>
+
+<div class="container">
+
+  <!-- 项目背景 -->
+  <div class="card" id="background">
+    <h2><span class="icon bg-purple">📖</span>项目背景</h2>
+    <p style="margin-bottom: 16px; color: #5a6c7d;">
+      在小鼠结直肠癌模型的纵向实验中，同时采集了两类数据，目标是探索病理图像特征能否与基因表达建立可解释的关联，以及在极小样本、高维特征的场景下，如何设计一套不会"自欺欺人"的评估流程。
+    </p>
+    <div class="feature-grid">
+      <div class="feature-item">
+        <h4>🖼️ H&E 染色病理图像</h4>
+        <p>约16个时间点（day0~30），每个时间点若干张不同放大倍数的切片图像</p>
+      </div>
+      <div class="feature-item">
+        <h4>🧬 qPCR 基因表达</h4>
+        <p>Wnt信号通路相关基因：LEF1, WNT2, DVL1, LRP6, JUN, WISP1, NLK, FZD1, CTNNB, LRP5, MYC</p>
+      </div>
+      <div class="feature-item">
+        <h4>🎯 研究目标</h4>
+        <p>方法论探索：工程流程的严谨性和方法论的诚实性，而非产出一个可用于实际预测的模型</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pipeline 总览 -->
+  <div class="card" id="pipeline">
+    <h2><span class="icon bg-blue">🔄</span>Pipeline 总览</h2>
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-title">原始数据</div>
+        <div class="step-desc">H&E图像 + qPCR</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-title">图像预处理</div>
+        <div class="step-desc">mpp归一化 + patch切分</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-title">特征提取</div>
+        <div class="step-desc">cTransPath 768维</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">4</div>
+        <div class="step-title">特征聚合</div>
+        <div class="step-desc">两级均值池化</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">5</div>
+        <div class="step-title">多模态融合</div>
+        <div class="step-desc">PCA降维 + 拼接</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">6</div>
+        <div class="step-title">模型训练</div>
+        <div class="step-desc">Walk-Forward验证</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-step">
+        <div class="step-num">7</div>
+        <div class="step-title">评估与解释</div>
+        <div class="step-desc">CCC/Pearson + SHAP</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 目录结构 -->
+  <div class="card" id="structure">
+    <h2><span class="icon bg-green">📁</span>目录结构</h2>
+    <div class="tree">
+<span class="folder">├──</span> README.md                          <span class="comment"># 项目说明文档</span>
+<span class="folder">├──</span> requirements.txt                   <span class="comment"># Python 依赖包</span>
+<span class="folder">├──</span> config.example.yaml              <span class="comment"># 脱敏配置模板</span>
+<span class="folder">├──</span> .gitignore                       <span class="comment"># Git 忽略规则</span>
+<span class="folder">├──</span> LICENSE                          <span class="comment"># GNU GPL v3 许可证</span>
+<span class="folder">├──</span> <span class="folder">src/</span>
+<span class="folder">│   ├──</span> <span class="file">extract_rawdata_features_patch_v2.py</span>  <span class="comment"># 图像预处理 + 特征提取</span>
+<span class="folder">│   ├──</span> <span class="file">ctran.py</span>                           <span class="comment"># Swin Transformer backbone</span>
+<span class="folder">│   └──</span> <span class="file">multimodal_fusion.py</span>                 <span class="comment"># 多模态融合 + 模型训练</span>
+<span class="folder">├──</span> <span class="folder">demo/</span>
+<span class="folder">│   └──</span> <span class="file">run_toy_demo.py</span>                    <span class="comment"># 合成数据演示脚本</span>
+<span class="folder">└──</span> <span class="folder">docs/</span>
+<span class="folder">    └──</span> <span class="file">methodology.md</span>                      <span class="comment"># 详细方法说明</span>
+    </div>
+  </div>
+
+  <!-- 核心模块说明 -->
+  <div class="card">
+    <h2><span class="icon bg-orange">🧩</span>核心模块说明</h2>
+    <table>
+      <thead>
+        <tr><th style="width:25%">模块文件</th><th style="width:15%">主要功能</th><th>关键技术</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>extract_rawdata_features_patch_v2.py</code></td>
+          <td>特征提取</td>
+          <td>MPP归一化、比例尺检测、背景过滤、滑窗切Patch、批量推理</td>
+        </tr>
+        <tr>
+          <td><code>ctran.py</code></td>
+          <td>模型骨干</td>
+          <td>自实现Swin-Tiny、兼容cTransPath权重、timm版本无关</td>
+        </tr>
+        <tr>
+          <td><code>multimodal_fusion.py</code></td>
+          <td>融合训练</td>
+          <td>PCA降维、Walk-Forward、13+模型、SHAP可解释性</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 关键技术点 -->
+  <div class="card" id="features">
+    <h2><span class="icon bg-indigo">⚡</span>关键技术点</h2>
+    <div class="feature-grid">
+      <div class="feature-item">
+        <h4>📏 MPP 归一化</h4>
+        <p>通过文件名解析/比例尺自动检测/OCR兜底获取物理分辨率，统一缩放到目标mpp后再切patch，保证跨样本特征可比</p>
+      </div>
+      <div class="feature-item">
+        <h4>🧠 cTransPath 特征</h4>
+        <p>使用病理预训练的 Swin Transformer 提取768维patch级特征；自实现兼容的Swin backbone解决timm版本兼容问题</p>
+      </div>
+      <div class="feature-item">
+        <h4>📊 两级均值池化</h4>
+        <p>patch → 单图 → 时间点，两次逐维算术平均（非加权、非attention pooling）</p>
+      </div>
+      <div class="feature-item">
+        <h4>📅 Walk-Forward 验证</h4>
+        <p>按时间顺序划分而非随机K折，避免用"未来"数据预测"过去"；PCA/标准化仅在训练集上fit</p>
+      </div>
+      <div class="feature-item">
+        <h4>🏆 多模型横向对比</h4>
+        <p>对比13+种回归模型：Ridge/Lasso/ElasticNet/BayesianRidge/SVR/RF/GBDT/XGBoost/GPR/MLP等</p>
+      </div>
+      <div class="feature-item">
+        <h4>💎 SHAP 可解释性</h4>
+        <p>使用CCC、Pearson/Spearman、趋势准确率等多指标评估，并用SHAP拆解图像与基因特征的相对贡献</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 评估指标 -->
+  <div class="card">
+    <h2><span class="icon bg-blue">📐</span>评估指标体系</h2>
+    <table>
+      <thead>
+        <tr><th>指标</th><th>全称</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>CCC</strong></td><td>Lin's Concordance Correlation Coefficient</td><td>一致性相关系数，同时衡量相关性和偏差</td></tr>
+        <tr><td><strong>MAE</strong></td><td>Mean Absolute Error</td><td>平均绝对误差</td></tr>
+        <tr><td><strong>RMSE</strong></td><td>Root Mean Square Error</td><td>均方根误差</td></tr>
+        <tr><td><strong>R²</strong></td><td>Coefficient of Determination</td><td>决定系数</td></tr>
+        <tr><td><strong>Pearson r</strong></td><td>Pearson Correlation Coefficient</td><td>皮尔逊相关系数</td></tr>
+        <tr><td><strong>Spearman ρ</strong></td><td>Spearman Rank Correlation</td><td>斯皮尔曼秩相关系数</td></tr>
+        <tr><td><strong>趋势准确率</strong></td><td>Directional Accuracy</td><td>预测差分符号与真实差分符号一致的比例</td></tr>
+        <tr><td><strong>MAPE</strong></td><td>Mean Absolute Percentage Error</td><td>平均绝对百分比误差</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 已知局限 -->
+  <div class="card" id="limitations">
+    <h2><span class="icon bg-red">⚠️</span>已知局限与诚实说明</h2>
+    <ul class="limitation-list">
+      <li><strong>极小样本：</strong>仅16个时间点，训练集通常不足16个样本，属于n≪p的高维小样本问题，任何"高精度"的结论都需要谨慎看待</li>
+      <li><strong>跨物种迁移未验证：</strong>cTransPath是在人类病理数据上预训练的，应用于小鼠组织存在domain shift风险</li>
+      <li><strong>验证集规模有限：</strong>walk-forward划分下验证集有时仅包含单个时间点，早停等策略统计意义有限</li>
+      <li><strong>特征融合方式简单：</strong>目前使用PCA降维后拼接的早期融合，未探索更复杂的联合降维（如JIVE）或后期融合方案</li>
+      <li><strong>两级均值池化未加权：</strong>图像间、patch间聚合均为等权平均，未按有效patch数量加权，也未使用attention pooling</li>
+    </ul>
+    <div class="info">
+      <strong>💡 项目定位：</strong>本项目的重点是工程流程的严谨性和方法论的诚实性，而非产出一个可用于实际预测的模型。所有结论均在局限下得出，请审慎解读。
+    </div>
+  </div>
+
+  <!-- 环境依赖 -->
+  <div class="card">
+    <h2><span class="icon bg-green">🔧</span>环境依赖</h2>
+    <pre><code># 创建环境
+conda create -n colon python=3.9
+conda activate colon
+
+# 安装依赖
+pip install -r requirements.txt
+
+# 获取预训练权重
+# 从 cTransPath 原仓库获取 ctranspath.pth 并放入 pretrained_model/ 目录</code></pre>
+    <div class="warning">
+      <strong>📦 主要依赖：</strong>PyTorch · torchvision · timm · numpy · pandas · scikit-learn · scipy · xgboost · shap · Pillow · PyYAML · tqdm
+    </div>
+  </div>
+
+  <!-- 快速开始 -->
+  <div class="card" id="quickstart">
+    <h2><span class="icon bg-purple">🚀</span>快速开始</h2>
+    <h3 style="margin: 16px 0 8px; font-size: 16px; color: #2c3e50;">1. 配置文件设置</h3>
+    <pre><code># 复制配置模板
+cp config.example.yaml config.yaml
+
+# 编辑 config.yaml，填入本地路径和参数
+# - weight_path: 预训练权重路径
+# - rawdata_dir: 原始图像目录
+# - output_dir: 输出目录</code></pre>
+
+    <h3 style="margin: 20px 0 8px; font-size: 16px; color: #2c3e50;">2. 图像特征提取</h3>
+    <pre><code># 运行特征提取（MPP归一化 + Patch切分 + cTransPath特征）
+python src/extract_rawdata_features_patch_v2.py
+
+# 仅可视化校验（不提取特征，只检查MPP归一化效果）
+python src/extract_rawdata_features_patch_v2.py --visualize --n_samples 8</code></pre>
+
+    <h3 style="margin: 20px 0 8px; font-size: 16px; color: #2c3e50;">3. 多模态融合与模型训练</h3>
+    <pre><code># 运行多模态融合实验（13+模型对比 + SHAP分析）
+python src/multimodal_fusion.py</code></pre>
+
+    <h3 style="margin: 20px 0 8px; font-size: 16px; color: #2c3e50;">4. 合成数据演示（无需真实数据）</h3>
+    <pre><code># 用随机合成数据跑通完整流程
+python demo/run_toy_demo.py</code></pre>
+  </div>
+
+  <!-- 致谢 -->
+  <div class="card">
+    <h2><span class="icon bg-orange">🙏</span>致谢</h2>
+    <p style="color: #5a6c7d;">
+      图像特征提取基于 <strong>cTransPath</strong>（Wang et al., Medical Image Analysis, 2022）预训练模型。
+      本仓库未包含其预训练权重文件，如需复现请自行从
+      <a href="https://github.com/Xiyue-Wang/TransPath" style="color: #667eea; text-decoration: none;">原仓库</a> 获取。
+    </p>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <p>📄 License: GNU GPL v3 | 🔬 病理图像-基因表达多模态融合分析</p>
+  <p style="margin-top: 8px;">本项目仅供学术研究使用，请勿用于商业或临床用途</p>
+</div>
+
+</body>
+</html>

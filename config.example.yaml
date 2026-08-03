@@ -1,0 +1,52 @@
+# ============================================
+# 配置文件模板 - 复制为 config.yaml 并根据您的环境修改
+# ============================================
+
+# -------------------- 设备配置 --------------------
+device: cuda  # 可选: cuda, cpu, cuda:0 等
+
+# -------------------- 路径配置 --------------------
+# 预训练权重路径（如果为空则使用随机初始化模型）
+# 请从 cTransPath 原仓库获取预训练权重
+weight_path: "./pretrained_model/ctranspath.pth"
+
+# 输入输出路径
+rawdata_dir: ./rawdata  # 原始图像目录
+output_dir: ./output    # 输出特征目录
+
+# -------------------- 模型配置 --------------------
+# 图像预处理参数
+image_size: 224
+patch_size: 4
+embed_dim: 96
+
+# -------------------- 特征提取配置 --------------------
+batch_size: 32  # 批处理大小
+
+# Patch 级特征提取（extract_rawdata_features_patch.py）
+patch_size_extract: 224     # Patch 边长（像素）
+stride: 112                 # 切片步长；112=50%重叠，224=不重叠
+bg_std_thr: 10              # 背景过滤：灰度标准差阈值
+bg_sat_thr: 15              # 背景过滤：HSV 饱和度阈值
+extract_batch_size: 32      # 推理批大小
+pad_border: true            # 是否补白边确保无像素漏采
+
+# -------------------- MPP 归一化配置（v2）--------------------
+# 将不同 mpp 的图像统一缩放到目标物理尺度，再进行 patch 裁剪
+mpp_normalization:
+  target_mpp: 1.0           # 目标 mpp（μm/像素），1.0 ≈ 10x，参照 cTransPath 协议
+  max_native_mpp: 2.0       # native_mpp 超过此值的图像被视为低倍概览图，跳过不提取
+  scale_bar_um: null        # 比例尺标注的微米数（如 100）；null 则尝试 OCR 或用放大倍数估算
+  skip_if_no_mpp: false     # 无法确定 native_mpp 时是否跳过（false=按 scale=1.0 处理并告警）
+  scale_bar_dark_thr: 50    # 比例尺黑线检测的灰度阈值（< 此值视为黑色）
+  scale_bar_bottom_ratio: 0.75  # 比例尺搜索区域：图像底部此比例以下
+  # 放大倍数 → mpp 近似映射（从文件名解析倍数时使用，仅供参考）
+  mag_to_mpp:
+    400: 0.25   # 40x 物镜
+    200: 0.5    # 20x 物镜
+    100: 1.0    # 10x 物镜
+    50:  2.0    # 5x 物镜
+    40:  2.5    # 4x 物镜
+
+# -------------------- 日志配置 --------------------
+verbose: true  # 是否打印详细信息
